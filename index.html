@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instagram</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #000;
+      color: #fff;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      border-bottom: 1px solid #333;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: auto;
+      padding: 10px;
+    }
+
+    .post-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input, textarea {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #0095f6;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0077cc;
+    }
+
+    .post {
+      background: #111;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+
+    .user {
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    img {
+      width: 100%;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+
+    .comment-box {
+      margin-top: 10px;
+    }
+
+    .comment {
+      font-size: 14px;
+      margin-top: 5px;
+      color: #ccc;
+    }
+
+    .login {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 300px;
+      margin: 100px auto;
+    }
+  </style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+let user = localStorage.getItem('user');
+let posts = JSON.parse(localStorage.getItem('posts')) || [];
+
+function save() {
+  localStorage.setItem('posts', JSON.stringify(posts));
+}
+
+function renderLogin() {
+  document.getElementById('app').innerHTML = `
+    <div class="login">
+      <h2>Login</h2>
+      <input id="username" placeholder="Digite seu nome">
+      <button onclick="login()">Entrar</button>
+    </div>
+  `;
+}
+
+function login() {
+  const username = document.getElementById('username').value;
+  if (!username) return;
+  localStorage.setItem('user', username);
+  location.reload();
+}
+
+function logout() {
+  localStorage.removeItem('user');
+  location.reload();
+}
+
+function addPost() {
+  const text = document.getElementById('text').value;
+  const file = document.getElementById('image').files[0];
+
+  if (!text && !file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function() {
+    posts.unshift({
+      user,
+      text,
+      image: file ? reader.result : null,
+      likes: 0,
+      comments: []
+    });
+
+    save();
+    renderApp();
+  };
+
+  if (file) reader.readAsDataURL(file);
+  else reader.onload();
+}
+
+function likePost(i) {
+  posts[i].likes++;
+  save();
+  renderApp();
+}
+
+function addComment(i) {
+  const input = document.getElementById('comment-' + i);
+  if (!input.value) return;
+
+  posts[i].comments.push(input.value);
+  save();
+  renderApp();
+}
+
+function renderApp() {
+  document.getElementById('app').innerHTML = `
+    <header>
+      <div class="logo">Instagram</div>
+      <button onclick="logout()">Sair</button>
+    </header>
+
+    <div class="container">
+      <div class="post-box">
+        <textarea id="text" placeholder="O que você está pensando?"></textarea>
+        <input type="file" id="image">
+        <button onclick="addPost()">Postar</button>
+      </div>
+
+      ${posts.map((p, i) => `
+        <div class="post">
+          <div class="user">@${p.user}</div>
+          <div>${p.text}</div>
+          ${p.image ? `<img src="${p.image}"/>` : ''}
+
+          <div class="actions">
+            <span>❤️ ${p.likes}</span>
+            <button onclick="likePost(${i})">Curtir</button>
+          </div>
+
+          <div class="comment-box">
+            <input id="comment-${i}" placeholder="Comentar...">
+            <button onclick="addComment(${i})">Enviar</button>
+
+            ${p.comments.map(c => `<div class="comment">${c}</div>`).join('')}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+if (!user) renderLogin();
+else renderApp();
+</script>
+
+</body>
+</html>
